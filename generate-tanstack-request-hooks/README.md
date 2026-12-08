@@ -2,6 +2,8 @@
 
 Навык генерирует TypeScript-типы, функции запросов и хуки TanStack Query из OpenAPI YAML и использует HTTP-клиент проекта.
 
+В `types/` создаётся один файл на операцию. Например, в `types/get-client.ts` лежат оба типа: `GetClientInput` и `GetClientResponse`. Общие модели переиспользуются из `types/schemas.ts`. Подробнее в [правилах генерации типов](references/type-generation.md).
+
 ## Пример промпта
 
 ```text

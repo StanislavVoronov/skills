@@ -32,18 +32,9 @@ Use the output directory specified by the user. Resolve relative paths from the 
 
 For each OpenAPI operation, create one request file under `api/` and one hook file under `hooks/`. Use the project's naming conventions for filenames. For example, `getClient` can use `api/get-client.ts` and `hooks/use-get-client.ts`.
 
-Keep reusable schema and operation types in the type layer, and keep shared cache-key factories in a separate module. Expose public functions, hooks, and types through `index.ts`.
+Put each operation's `<Operation>Input` and `<Operation>Response` in the same `types/<operation>.ts` file. Reuse shared schema models from `types/schemas.ts`. Read [the type generation rules](references/type-generation.md) before generating; they define naming, schema mapping, and request and response selection.
 
-Preserve OpenAPI required, optional, nullable, enum, array, and referenced-schema semantics. Reuse shared `components.schemas` types. Do not use `any`.
-
-Each operation input groups values by transport location:
-
-```ts
-interface UpdateClientInput {
-  path: { clientId: string };
-  payload: UpdateClientPayload;
-}
-```
+Keep shared cache-key factories in a separate module. Expose public functions, hooks, and types through `index.ts`.
 
 ## Existing API client
 
@@ -79,4 +70,4 @@ The client owns HTTP method selection and payload serialization. Do not add `met
 
 ## Verification
 
-Run the project's formatter, type checker, and relevant tests. For each requested operation, check the separate request and hook files, typed inputs and response, the API method, and the `path`/`query`/`payload` mapping. Check that the generated files contain neither `AbortSignal` nor a duplicate HTTP client.
+Run the project's formatter, type checker, and relevant tests. For each requested operation, check the separate request and hook files, the dedicated file with its input and response types, the API method, and the `path`/`query`/`payload` mapping. Check that the generated files contain neither `AbortSignal` nor a duplicate HTTP client.
