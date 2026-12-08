@@ -1,44 +1,44 @@
 ---
 name: generate-tanstack-request-hooks
-description: Use when generating strict TypeScript API functions and TanStack Query hooks from an OpenAPI or Swagger YAML schema while reusing an existing project's api package.
+description: Используй, когда нужно сгенерировать строго типизированные функции API и хуки TanStack Query из YAML-схемы OpenAPI или Swagger с использованием существующего API-клиента проекта.
 ---
 
-# Generate TanStack Request Hooks
+# Генерация запросов и хуков TanStack Query
 
-Generate a typed API layer from the supplied YAML schema without creating a second HTTP client.
+По предоставленной YAML-схеме сгенерируй типизированный API-слой на базе существующего HTTP-клиента.
 
-## Inputs
+## Входные данные
 
-Identify before generating:
+Перед генерацией определи следующее.
 
-- the OpenAPI YAML file and requested operations;
-- the exact package used by `import { api } from '<package>'`;
-- any output directory supplied by the user and the project's existing naming conventions;
-- the real return type and option contract of `api.get`, `api.post`, `api.put`, `api.patch`, and `api.delete`.
+- Файл YAML со схемой OpenAPI и список нужных операций.
+- Точный пакет для импорта `import { api } from '<package>'`.
+- Указанную пользователем папку для результата и принятые в проекте правила именования.
+- Типы возвращаемых значений и поддерживаемые опции методов `api.get`, `api.post`, `api.put`, `api.patch` и `api.delete`.
 
-If the package source or types are available, inspect them instead of guessing.
+Если доступны исходники или объявления типов клиента, проверь его контракт по ним.
 
-## Dependencies
+## Зависимости
 
-Before generating, check that `@tanstack/react-query` and the specified `api` import resolve from the project package that will own the output. A working local alias or workspace package supplies the client without a registry install. For example, the demo resolves `@demo/api` to a local TypeScript file.
+Перед генерацией проверь, что `@tanstack/react-query` и указанный импорт `api` доступны из пакета проекта, в котором будут лежать сгенерированные файлы. Если клиент уже доступен через локальный алиас или пакет workspace, отдельная установка из реестра не нужна. Например, в демопроекте `@demo/api` указывает на локальный TypeScript-файл.
 
-Use the project's package manager and existing version conventions. If dependencies are already declared but missing from the installation, run the project's normal install. Add any missing external packages as runtime dependencies of the package that owns the output. Use the package name for installation when the import refers to a subpath.
+Используй менеджер пакетов проекта и принятые в нём правила выбора версий. Если зависимости уже объявлены, но пока не установлены, выполни обычную установку зависимостей проекта. Недостающие внешние пакеты добавь в рабочие зависимости пакета, в котором будут лежать сгенерированные файлы. Если импорт указывает на вложенный путь в пакете, устанавливай сам пакет по его имени.
 
-Verify that both imports resolve after installation. If installation fails, report the specific blocker before generating.
+После установки проверь, что оба импорта доступны. Если установка не удалась, сообщи конкретную причину перед генерацией.
 
-## Output contract
+## Структура результата
 
-Use the output directory specified by the user. Resolve relative paths from the project root. If the user does not specify a directory, use `src/requests/`. Put all generated files in the chosen directory.
+Сохрани результат в папку, указанную пользователем. Относительные пути считай от корня проекта. Если пользователь не указал папку, используй `src/requests/`. Все сгенерированные файлы должны находиться внутри выбранной папки.
 
-For each OpenAPI operation, create one request file under `api/` and one hook file under `hooks/`. Use the project's naming conventions for filenames. For example, `getClient` can use `api/get-client.ts` and `hooks/use-get-client.ts`.
+Для каждой операции OpenAPI создай один файл запроса в `api/` и один файл хука в `hooks/`. Придерживайся принятых в проекте правил именования. Например, для `getClient` подойдут `api/get-client.ts` и `hooks/use-get-client.ts`.
 
-Put each operation's `<Operation>Input` and `<Operation>Response` in the same `types/<operation>.ts` file. Reuse shared schema models from `types/schemas.ts`. Read [the type generation rules](references/type-generation.md) before generating; they define naming, schema mapping, and request and response selection.
+Типы `<Operation>Input` и `<Operation>Response` каждой операции размещай вместе в одном файле `types/<operation>.ts`. Переиспользуй общие модели схемы из `types/schemas.ts`. Перед генерацией прочитай [правила формирования типов](references/type-generation.md). В них описано, как называть типы, преобразовывать схемы и определять типы запросов и ответов.
 
-Keep shared cache-key factories in a separate module. Expose public functions, hooks, and types through `index.ts`.
+Общие фабрики ключей кеша держи в отдельном модуле. Публичные функции, хуки и типы экспортируй через `index.ts`.
 
-## Existing API client
+## Существующий API-клиент
 
-Import the client from the requested package and use its method matching the HTTP verb:
+Импортируй `api` из указанного пакета и вызывай метод клиента, соответствующий HTTP-методу операции.
 
 ```ts
 import { api } from '@company/api';
@@ -50,24 +50,24 @@ export const updateClient = (input: UpdateClientInput) =>
   });
 ```
 
-Prefer named path placeholders when the client supports them. Convert an OpenAPI path such as `/client/{clientId}` to `/client/$clientId` and pass a typed object such as `path: { clientId }`. Match each object key to its placeholder name. If the existing client accepts only positional placeholders, use its `$1`, `$2` convention and pass the values from left to right in a `path` array.
+Используй именованные параметры пути, если клиент их поддерживает. Преобразуй путь OpenAPI `/client/{clientId}` в `/client/$clientId` и передай типизированный объект `path: { clientId }`. Ключи объекта должны совпадать с именами параметров в URL. Если клиент поддерживает только позиционные параметры `$1`, `$2`, передай в `path` массив значений в порядке их появления в URL слева направо.
 
-Pass OpenAPI parameters declared with `in: query` through the client's `query` option, including on non-GET operations when the schema defines them.
+Параметры OpenAPI с `in: query` передавай через опцию `query` клиента для всех методов, где они объявлены.
 
-For POST, map the OpenAPI `requestBody` to the typed input's `payload` and forward it as `api.post<ResponseType>(url, { payload: input.payload })`. Apply the same `payload` mapping to other methods when they define a request body. For an optional body, omit `payload` when the caller provides no value.
+Для POST используй схему `requestBody` для типа `payload` и передавай тело как `api.post<ResponseType>(url, { payload: input.payload })`. Для остальных методов с телом запроса используй тот же подход. Если тело необязательно и значение не передано, опусти поле `payload` в опциях клиента.
 
-The client owns HTTP method selection and payload serialization. Do not add `method`, JSON `body`, or duplicate content headers unless inspection of that client's contract proves they are required. Do not generate `fetch`, Axios, or another client.
+Выбор HTTP-метода и сериализацию тела выполняет клиент. Добавляй `method`, JSON-поле `body` или дополнительные заголовки содержимого только если это прямо требуется контрактом клиента. Не генерируй собственные вызовы `fetch`, Axios или другой HTTP-клиент.
 
-## TanStack Query layer
+## Хуки TanStack Query
 
-- GET operations expose a reusable `queryOptions` factory and a `useQuery` hook in the operation's hook file.
-- POST, PUT, PATCH, and DELETE operations expose `useMutation` hooks.
-- Generate request functions, queries, and mutations without `AbortSignal`. Call request functions from `queryFn` without forwarding the query context's signal.
-- Query keys are deterministic and include every path or query value that changes the response.
-- Use key factories so mutations can update or invalidate the relevant detail and list scopes.
-- Mutation functions accept one typed variables object.
-- Preserve existing project conventions for error types, hook options, cache updates, and invalidation when present.
+- Для GET в файле хука операции создай переиспользуемую фабрику на основе `queryOptions` и хук на основе `useQuery`.
+- Для POST, PUT, PATCH и DELETE создай хуки на основе `useMutation`.
+- Генерируй функции запросов и хуки без `AbortSignal`. В `queryFn` вызывай функцию запроса без передачи сигнала из контекста TanStack Query.
+- Формируй стабильные ключи кеша из всех параметров `path` и `query`, которые влияют на ответ.
+- Используй фабрики ключей, чтобы мутации могли обновлять кеш нужной записи или списков либо помечать его устаревшим.
+- Функция мутации принимает один типизированный объект параметров.
+- Учитывай принятые в проекте типы ошибок, опции хуков и правила обновления и инвалидирования кеша.
 
-## Verification
+## Проверка
 
-Run the project's formatter, type checker, and relevant tests. For each requested operation, check the separate request and hook files, the dedicated file with its input and response types, the API method, and the `path`/`query`/`payload` mapping. Check that the generated files contain neither `AbortSignal` nor a duplicate HTTP client.
+Запусти форматирование, проверку типов и подходящие тесты проекта. Для каждой операции проверь отдельные файлы запроса и хука, файл с типами входных данных и ответа, выбранный HTTP-метод и передачу `path`, `query` и `payload`. Убедись, что в сгенерированных файлах нет `AbortSignal` и второго HTTP-клиента.
