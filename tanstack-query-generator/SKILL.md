@@ -1,0 +1,72 @@
+---
+name: tanstack-query-generator
+description: Use when generating strict TypeScript API functions and TanStack Query hooks from an OpenAPI or Swagger YAML schema while reusing an existing project's api package.
+---
+
+# TanStack Query Generator
+
+Generate a typed API layer from the supplied YAML schema without creating a second HTTP client.
+
+## Inputs
+
+Identify before generating:
+
+- the OpenAPI YAML file and requested operations;
+- the exact package used by `import { api } from '<package>'`;
+- any output directory supplied by the user and the project's existing naming conventions;
+- the real return type and option contract of `api.get`, `api.post`, `api.put`, `api.patch`, and `api.delete`.
+
+If the package source or types are available, inspect them instead of guessing.
+
+## Output contract
+
+Use the output directory specified by the user. Resolve relative paths from the project root. If the user does not specify a directory, use `src/requests/`. Put all generated files in the chosen directory.
+
+Create focused files in that directory using the project's naming conventions. A typical split is:
+
+- `types.ts`: shared schemas plus operation input and response types;
+- `api.ts`: request functions that import the existing `api`;
+- `hooks.ts`: query keys, query options, queries, and mutations;
+- `index.ts`: public exports.
+
+Preserve OpenAPI required, optional, nullable, enum, array, and referenced-schema semantics. Reuse shared `components.schemas` types. Do not use `any`.
+
+Each operation input groups values by transport location:
+
+```ts
+interface UpdateClientInput {
+  path: { clientId: string };
+  payload: UpdateClientPayload;
+}
+```
+
+## Existing API client
+
+Import the client from the requested package and use its method matching the HTTP verb:
+
+```ts
+import { api } from '@company/api';
+
+export const updateClient = (input: UpdateClientInput) =>
+  api.patch<Client>('/client/$1', {
+    path: [input.path.clientId],
+    payload: input.payload,
+  });
+```
+
+Convert OpenAPI path placeholders to positional `$1`, `$2`, and so on from left to right, then pass values in the same order through `path`. Pass GET parameters through `query`. Pass request bodies through `payload`. Forward `AbortSignal` for query functions when the existing client supports it.
+
+The client owns HTTP method selection and payload serialization. Do not add `method`, JSON `body`, or duplicate content headers unless inspection of that client's contract proves they are required. Do not generate `fetch`, Axios, or another client.
+
+## TanStack Query layer
+
+- GET operations expose a reusable `queryOptions` factory and a `useQuery` hook.
+- POST, PUT, PATCH, and DELETE operations expose `useMutation` hooks.
+- Query keys are deterministic and include every path or query value that changes the response.
+- Use key factories so mutations can update or invalidate the relevant detail and list scopes.
+- Mutation functions accept one typed variables object. Do not invent an automatic `AbortSignal` for mutations.
+- Preserve existing project conventions for error types, hook options, cache updates, and invalidation when present.
+
+## Verification
+
+Run the project's formatter, type checker, and relevant tests. Check that every requested operation has typed inputs, a typed response, the correct API method, the correct `path`/`query`/`payload` mapping, and no duplicated HTTP client.
