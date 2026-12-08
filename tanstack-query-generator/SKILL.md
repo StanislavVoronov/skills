@@ -18,6 +18,14 @@ Identify before generating:
 
 If the package source or types are available, inspect them instead of guessing.
 
+## Dependencies
+
+Before generating, check that `@tanstack/react-query` and the specified `api` import resolve from the project package that will own the output. A working local alias or workspace package supplies the client without a registry install. For example, the demo resolves `@demo/api` to a local TypeScript file.
+
+Use the project's package manager and existing version conventions. If dependencies are already declared but missing from the installation, run the project's normal install. Add any missing external packages as runtime dependencies of the package that owns the output. Use the package name for installation when the import refers to a subpath.
+
+Verify that both imports resolve after installation. If installation fails, report the specific blocker before generating.
+
 ## Output contract
 
 Use the output directory specified by the user. Resolve relative paths from the project root. If the user does not specify a directory, use `src/requests/`. Put all generated files in the chosen directory.
