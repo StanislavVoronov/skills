@@ -22,12 +22,9 @@ If the package source or types are available, inspect them instead of guessing.
 
 Use the output directory specified by the user. Resolve relative paths from the project root. If the user does not specify a directory, use `src/requests/`. Put all generated files in the chosen directory.
 
-Create focused files in that directory using the project's naming conventions. A typical split is:
+For each OpenAPI operation, create one request file under `api/` and one hook file under `hooks/`. Use the project's naming conventions for filenames. For example, `getClient` can use `api/get-client.ts` and `hooks/use-get-client.ts`.
 
-- `types.ts`: shared schemas plus operation input and response types;
-- `api.ts`: request functions that import the existing `api`;
-- `hooks.ts`: query keys, query options, queries, and mutations;
-- `index.ts`: public exports.
+Keep reusable schema and operation types in the type layer, and keep shared cache-key factories in a separate module. Expose public functions, hooks, and types through `index.ts`.
 
 Preserve OpenAPI required, optional, nullable, enum, array, and referenced-schema semantics. Reuse shared `components.schemas` types. Do not use `any`.
 
@@ -56,7 +53,7 @@ export const updateClient = (input: UpdateClientInput) =>
 
 Prefer named path placeholders when the client supports them. Convert an OpenAPI path such as `/client/{clientId}` to `/client/$clientId` and pass a typed object such as `path: { clientId }`. Match each object key to its placeholder name. If the existing client accepts only positional placeholders, use its `$1`, `$2` convention and pass the values from left to right in a `path` array.
 
-Pass GET parameters through `query`. Forward `AbortSignal` for query functions when the existing client supports it.
+Pass OpenAPI parameters declared with `in: query` through the client's `query` option, including on non-GET operations when the schema defines them.
 
 For POST, map the OpenAPI `requestBody` to the typed input's `payload` and forward it as `api.post<ResponseType>(url, { payload: input.payload })`. Apply the same `payload` mapping to other methods when they define a request body. For an optional body, omit `payload` when the caller provides no value.
 
@@ -64,13 +61,14 @@ The client owns HTTP method selection and payload serialization. Do not add `met
 
 ## TanStack Query layer
 
-- GET operations expose a reusable `queryOptions` factory and a `useQuery` hook.
+- GET operations expose a reusable `queryOptions` factory and a `useQuery` hook in the operation's hook file.
 - POST, PUT, PATCH, and DELETE operations expose `useMutation` hooks.
+- Generate request functions, queries, and mutations without `AbortSignal`. Call request functions from `queryFn` without forwarding the query context's signal.
 - Query keys are deterministic and include every path or query value that changes the response.
 - Use key factories so mutations can update or invalidate the relevant detail and list scopes.
-- Mutation functions accept one typed variables object. Do not invent an automatic `AbortSignal` for mutations.
+- Mutation functions accept one typed variables object.
 - Preserve existing project conventions for error types, hook options, cache updates, and invalidation when present.
 
 ## Verification
 
-Run the project's formatter, type checker, and relevant tests. Check that every requested operation has typed inputs, a typed response, the correct API method, the correct `path`/`query`/`payload` mapping, and no duplicated HTTP client.
+Run the project's formatter, type checker, and relevant tests. For each requested operation, check the separate request and hook files, typed inputs and response, the API method, and the `path`/`query`/`payload` mapping. Check that the generated files contain neither `AbortSignal` nor a duplicate HTTP client.
