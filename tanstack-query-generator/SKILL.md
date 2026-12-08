@@ -48,13 +48,15 @@ Import the client from the requested package and use its method matching the HTT
 import { api } from '@company/api';
 
 export const updateClient = (input: UpdateClientInput) =>
-  api.patch<Client>('/client/$1', {
-    path: [input.path.clientId],
+  api.patch<Client>('/client/$clientId', {
+    path: input.path,
     payload: input.payload,
   });
 ```
 
-Convert OpenAPI path placeholders to positional `$1`, `$2`, and so on from left to right, then pass values in the same order through `path`. Pass GET parameters through `query`. Forward `AbortSignal` for query functions when the existing client supports it.
+Prefer named path placeholders when the client supports them. Convert an OpenAPI path such as `/client/{clientId}` to `/client/$clientId` and pass a typed object such as `path: { clientId }`. Match each object key to its placeholder name. If the existing client accepts only positional placeholders, use its `$1`, `$2` convention and pass the values from left to right in a `path` array.
+
+Pass GET parameters through `query`. Forward `AbortSignal` for query functions when the existing client supports it.
 
 For POST, map the OpenAPI `requestBody` to the typed input's `payload` and forward it as `api.post<ResponseType>(url, { payload: input.payload })`. Apply the same `payload` mapping to other methods when they define a request body. For an optional body, omit `payload` when the caller provides no value.
 
