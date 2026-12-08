@@ -2,10 +2,9 @@
 
 ## Files and names
 
-- Put every generated type under `types/` in the selected output directory.
-- Create one `types/<operation-kebab-case>.ts` file per operation with two public aliases, `<Operation>Input` and `<Operation>Response`. A request with no inputs still exports `<Operation>Input = void`, and its request function takes no input argument.
+- Export the hook and two aliases, `<Operation>Input` and `<Operation>Response`, from `<operation-kebab-case>.ts`. Keep the request function and query options private to the file. A read operation with no inputs still exports `<Operation>Input = void`, and its request function takes no input argument. A mutation requires a typed variables object. If a mutation declares no inputs, report it and omit generation for that operation pending clarification.
 - Derive `<Operation>` in PascalCase and the filename in kebab-case from `operationId`. If the ID is absent, use the method and path, for example `GET /client/{clientId}` becomes `GetClientByClientId` and `get-client-by-client-id.ts`. Resolve naming collisions deterministically using the method and path.
-- Reuse named models and enums reachable through `$ref` in `types/schemas.ts`. Import them with `import type` from the operation files. Keep operation-specific inline types in their operation file and export them only when another file needs them. Use `export type` for public contracts and type-only re-exports from the generated `index.ts`.
+- Reuse named models and enums reachable through `$ref` in `schemas.ts`. Import them with `import type` from the operation files. Keep operation-specific inline types in their operation file and export them only when another file needs them. Use `export type` for public contracts and type-only re-exports from the generated `index.ts`.
 
 ## Resolve the schema first
 
@@ -18,7 +17,7 @@
 - `path` contains all declared path parameters. The group and each parameter are required.
 - `query` groups query parameters. A field without `required: true` is optional. The whole group is optional only when all query parameters are optional.
 - `payload` uses the request body's schema, including shared references. The field is required exactly when the body is marked required. Omit the field from the option object when an optional body is absent.
-- Include only groups declared by the operation. When all input groups are optional, allow the caller to omit the input object. Map other declared inputs only through supported client options and report any required inputs or serialization that the client cannot support.
+- Include only groups declared by the operation. For a read operation with all input groups optional, allow the caller to omit the input object. For a mutation, require the variables object while preserving the schema's optional fields. Map other declared inputs only through supported client options and report any required inputs or serialization that the client cannot support.
 - Use the media type the existing client sends. Prefer JSON (`application/json` or a `+json` media type) when its payload contract is JSON. For other encodings, confirm the client's body type and serialization before generating.
 
 ## Response types
@@ -47,7 +46,7 @@
 
 ## Example
 
-For `getClient`, suppose `clientId` is a required path parameter, `includeInactive` is an optional boolean query parameter, and HTTP 200 references `Client`. In `types/schemas.ts`, assume `nickname` is required and nullable in the schema:
+For `getClient`, suppose `clientId` is a required path parameter, `includeInactive` is an optional boolean query parameter, and HTTP 200 references `Client`. In `schemas.ts`, assume `nickname` is required and nullable in the schema:
 
 ```ts
 export type Client = {
@@ -56,7 +55,7 @@ export type Client = {
 };
 ```
 
-In `types/get-client.ts`, reuse the model for the response:
+In `get-client.ts`, reuse the model for the response. Place the request function, query options, and hook in this file after the types:
 
 ```ts
 import type { Client } from './schemas';
