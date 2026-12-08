@@ -1,9 +1,9 @@
 ---
-name: tanstack-query-generator
+name: generate-tanstack-request-hooks
 description: Use when generating strict TypeScript API functions and TanStack Query hooks from an OpenAPI or Swagger YAML schema while reusing an existing project's api package.
 ---
 
-# TanStack Query Generator
+# Generate TanStack Request Hooks
 
 Generate a typed API layer from the supplied YAML schema without creating a second HTTP client.
 
