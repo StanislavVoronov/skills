@@ -1,0 +1,30 @@
+{
+  "baseUrl": null,
+  "auth": "none",
+  "operations": {
+    "create": {
+      "method": "POST",
+      "route": null,
+      "requiredFields": [
+        "code",
+        "businessName",
+        "projectKey",
+        "moduleKey",
+        "path",
+        "browserPath",
+        "permissions",
+        "responsibleFullName",
+        "responsibleEmail"
+      ],
+      "url": null
+    },
+    "update": {
+      "method": "PATCH",
+      "route": null,
+      "requiredFields": [
+        "code"
+      ],
+      "url": null
+    }
+  }
+}
