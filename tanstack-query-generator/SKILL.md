@@ -54,7 +54,9 @@ export const updateClient = (input: UpdateClientInput) =>
   });
 ```
 
-Convert OpenAPI path placeholders to positional `$1`, `$2`, and so on from left to right, then pass values in the same order through `path`. Pass GET parameters through `query`. Pass request bodies through `payload`. Forward `AbortSignal` for query functions when the existing client supports it.
+Convert OpenAPI path placeholders to positional `$1`, `$2`, and so on from left to right, then pass values in the same order through `path`. Pass GET parameters through `query`. Forward `AbortSignal` for query functions when the existing client supports it.
+
+For POST, map the OpenAPI `requestBody` to the typed input's `payload` and forward it as `api.post<ResponseType>(url, { payload: input.payload })`. Apply the same `payload` mapping to other methods when they define a request body. For an optional body, omit `payload` when the caller provides no value.
 
 The client owns HTTP method selection and payload serialization. Do not add `method`, JSON `body`, or duplicate content headers unless inspection of that client's contract proves they are required. Do not generate `fetch`, Axios, or another client.
 
