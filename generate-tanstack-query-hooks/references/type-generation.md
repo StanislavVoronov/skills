@@ -1,52 +1,52 @@
-# Type generation
+# Генерация типов
 
-## Files and names
+## Файлы и имена
 
-- Export the hook and two aliases, `<Operation>Input` and `<Operation>Response`, from `<operation-kebab-case>.ts`. Keep the request function and query options private to the file. A read operation with no inputs still exports `<Operation>Input = void`, and its request function takes no input argument. A mutation requires a typed variables object. If a mutation declares no inputs, report it and omit generation for that operation pending clarification.
-- Derive `<Operation>` in PascalCase and the filename in kebab-case from `operationId`. If the ID is absent, use the method and path, for example `GET /client/{clientId}` becomes `GetClientByClientId` and `get-client-by-client-id.ts`. Resolve naming collisions deterministically using the method and path.
-- Reuse named models and enums reachable through `$ref` in `schemas.ts`. Import them with `import type` from the operation files. Keep operation-specific inline types in their operation file and export them only when another file needs them. Use `export type` for public contracts and type-only re-exports from the generated `index.ts`.
+- Из `<operation-kebab-case>.ts` экспортируй хук и два типа, `<Operation>Input` и `<Operation>Response`. Функцию запроса и фабрику `queryOptions` оставляй внутри файла. Для операции чтения без входных данных экспортируй `<Operation>Input = void` и объяви функцию запроса без аргументов. Для мутации требуется типизированный объект параметров. Если в схеме мутации входные данные отсутствуют, сообщи об этом и отложи генерацию этой операции до уточнения.
+- Формируй имя `<Operation>` в PascalCase и имя файла в kebab-case по `operationId`. При отсутствии идентификатора используй HTTP-метод и путь. Например, для `GET /client/{clientId}` подойдут `GetClientByClientId` и `get-client-by-client-id.ts`. Разрешай коллизии имён внутри сервиса по методу и пути, а между сервисами — по стабильному идентификатору сервиса.
+- Переиспользуй именованные модели и перечисления, на которые ведут `$ref`, из общего модуля схем (`schemas.ts` по умолчанию). Одноимённые модели с разными схемами из разных сервисов храни раздельно. В файлах операций импортируй модели через `import type`. Типы, относящиеся к одной операции, объявляй в её файле и экспортируй только при использовании в другом файле. Для публичных типов и их реэкспорта из сгенерированного `index.ts` используй `export type`.
 
-## Resolve the schema first
+## Подготовка схемы
 
-- Read the declared OpenAPI version. For Swagger 2.0, use `definitions`, `in: body` parameters, and the response's `schema` as the equivalents of OpenAPI 3's shared schemas, request bodies, and response schemas.
-- Resolve internal and external `$ref` values for models, parameters, request bodies, and responses. Resolve relative references against the document that contains them, respecting the schema base URI where the spec defines one. Keep recursive model references as named types. If a reference is unavailable, report it and omit generation for the affected operation until it can be resolved.
-- Merge parameters on the path item with those on the operation. For the same `in` and `name`, use the operation-level definition. Preserve the original wire names in the resulting types.
+- Определи версию спецификации. В Swagger 2.0 общим схемам, телам запросов и схемам ответов OpenAPI 3 соответствуют `definitions`, параметры с `in: body` и поле `schema` в описании ответа.
+- Разреши внутренние и внешние ссылки `$ref` на модели, параметры, тела запросов и ответы. Относительные ссылки разрешай от документа, в котором они объявлены, с учётом базового URI схемы, если спецификация его определяет. Для рекурсивных ссылок используй именованные типы. Если ссылка недоступна, сообщи об этом и отложи генерацию затронутой операции, пока ссылку нельзя будет разрешить.
+- Объедини параметры, объявленные на уровне пути и операции. При совпадении `in` и `name` используй определение операции. В типах сохраняй имена, которые используются при передаче данных по HTTP.
 
-## Request types
+## Типы запросов
 
-- `path` contains all declared path parameters. The group and each parameter are required.
-- `query` groups query parameters. A field without `required: true` is optional. The whole group is optional only when all query parameters are optional.
-- `payload` uses the request body's schema, including shared references. The field is required exactly when the body is marked required. Omit the field from the option object when an optional body is absent.
-- Include only groups declared by the operation. For a read operation with all input groups optional, allow the caller to omit the input object. For a mutation, require the variables object while preserving the schema's optional fields. Map other declared inputs only through supported client options and report any required inputs or serialization that the client cannot support.
-- Use the media type the existing client sends. Prefer JSON (`application/json` or a `+json` media type) when its payload contract is JSON. For other encodings, confirm the client's body type and serialization before generating.
+- Включай в `path` все объявленные параметры пути. И группа, и каждый её параметр обязательны.
+- Объединяй параметры строки запроса в `query`. Поле без `required: true` необязательно. Вся группа необязательна, только если необязательны все её параметры.
+- Для `payload` используй схему тела запроса с учётом ссылок на общие модели. Поле обязательно, если тело помечено обязательным. Если необязательное тело не передано, опусти поле в опциях клиента.
+- Добавляй только группы, объявленные в операции. Для операции чтения со всеми необязательными группами разреши опустить объект входных данных. Для мутации требуй объект параметров, сохраняя необязательность отдельных полей по схеме. Остальные входные данные передавай только через опции, которые поддерживает клиент. Сообщай об обязательных параметрах и способах сериализации, которые клиент не поддерживает.
+- Используй медиатип, который отправляет существующий клиент. Если клиент принимает тело в JSON, выбирай `application/json` или медиатип с суффиксом `+json`. Для других форматов перед генерацией проверь тип тела и способ его сериализации в клиенте.
 
-## Response types
+## Типы ответов
 
-- Use the body schemas of declared successful responses (explicit 2xx codes and `2XX` when supported). Select the media type actually decoded by the client. Include distinct successful body types as a union and reuse named models.
-- Use `void` for a documented no-content response such as HTTP 204. Include `void` in the union if a successful operation can return either a body or no content. When a body is documented but its shape is unspecified, use `unknown` and note the missing schema.
-- Keep documented errors outside the success type. Use the existing client's return contract in the request function, including any wrapper it returns, and let the hook infer its result from that function.
+- Используй схемы тел объявленных успешных ответов с конкретными кодами `2xx` и шаблоном `2XX`, если версия спецификации его поддерживает. Составляй объединение из разных типов тел успешных ответов и переиспользуй именованные модели. Выбирай медиатип, который фактически декодирует клиент.
+- Используй `void` для объявленного ответа без тела, например HTTP 204. Добавь `void` в объединение типов, если успешный ответ может приходить как с телом, так и без него. Если тело задокументировано, но его структура не описана, используй `unknown` и сообщи об отсутствии схемы.
+- Типы задокументированных ошибок держи отдельно от типа успешного ответа. Сохраняй тип возвращаемого значения клиента, включая обёртку, если она есть. Тип результата хука выводи из функции запроса.
 
-## Map schema shapes
+## Соответствие схем и типов
 
-| OpenAPI or JSON Schema | TypeScript |
+| OpenAPI или JSON Schema | TypeScript |
 | --- | --- |
-| `string`, including wire formats such as `date-time` and `uuid` | `string` unless the client demonstrably decodes it into a different type |
+| `string`, включая форматы `date-time` и `uuid` | `string`, если клиент явно не преобразует значение в другой тип |
 | `integer`, `number`, `boolean` | `number`, `number`, `boolean` |
-| `enum` or `const` | Literal union or literal type |
-| `array` with `items` | `Array<Item>` |
-| Object with `properties` and `required` | Required fields from `required`; other fields use `?` |
-| Map with a schema in `additionalProperties` | `Record<string, Value>` for a pure map |
-| `oneOf` / `anyOf`; `allOf` | Union; intersection of compatible shapes |
-| Explicitly unconstrained schema | `unknown` |
+| `enum` или `const` | Объединение литералов или литеральный тип |
+| `array` с `items` | `Array<Item>` |
+| Объект с `properties` и `required` | Поля из `required` обязательны. Остальные поля помечаются `?` |
+| Словарь со схемой значений в `additionalProperties` | `Record<string, Value>` для словаря без фиксированных полей |
+| `oneOf` / `anyOf` и `allOf` | Объединение для `oneOf` и `anyOf`, пересечение совместимых типов для `allOf` |
+| Схема, явно допускающая любое значение | `unknown` |
 
-- Treat presence and nullability separately. Use `name?: string` when it can be omitted and `name: string | null` when it must be present but can be null. In OpenAPI 3.0, evaluate `nullable` with the schema's explicit type and other constraints. In 3.1, follow the JSON Schema type union or null branch.
-- Preserve literal discriminator values and derive request and response variants when `readOnly` or `writeOnly` changes the contract. Keep shared shapes when both directions agree.
-- Preserve wire formats and use the schema's required flags even if a field has a `default`. Report constraints TypeScript cannot fully represent, such as numeric ranges, string patterns, or exclusive `oneOf` matching. For objects with both fixed properties and typed extra keys, avoid an index signature that conflicts with the fixed property types.
-- Do not use `any` or replace an unsupported schema with `unknown` silently. Explain the specific limitation and keep the supported types precise.
+- Разделяй обязательность поля и допустимость `null`. Используй `name?: string`, если поле можно опустить, и `name: string | null`, если оно обязательно и может содержать `null`. В OpenAPI 3.0 учитывай `nullable` вместе с явно заданным типом и другими ограничениями схемы. В OpenAPI 3.1 ориентируйся на объединение типов или ветку с `null` по правилам JSON Schema.
+- Сохраняй литеральные значения дискриминатора. Если `readOnly` или `writeOnly` меняют контракт, формируй отдельные варианты для запроса и ответа. Если формы совпадают, используй общую модель.
+- Сохраняй форматы передачи данных и обязательность полей из схемы, даже если у поля указан `default`. Сообщай об ограничениях, которые TypeScript не может полностью выразить, например диапазонах чисел, шаблонах строк или требовании соответствовать ровно одной ветке `oneOf`. Для объекта с фиксированными полями и типизированными дополнительными ключами избегай индексной сигнатуры, конфликтующей с типами фиксированных полей.
+- Не используй `any`. Если неподдерживаемая схема требует `unknown`, объясни конкретное ограничение и сохрани точные типы для поддерживаемых частей.
 
-## Example
+## Пример
 
-For `getClient`, suppose `clientId` is a required path parameter, `includeInactive` is an optional boolean query parameter, and HTTP 200 references `Client`. In `schemas.ts`, assume `nickname` is required and nullable in the schema:
+В операции `getClient` параметр пути `clientId` обязателен, логический параметр строки запроса `includeInactive` необязателен, а ответ HTTP 200 ссылается на `Client`. Поле `nickname` обязательно и может содержать `null`. В `schemas.ts` модель выглядит так.
 
 ```ts
 export type Client = {
@@ -55,7 +55,7 @@ export type Client = {
 };
 ```
 
-In `get-client.ts`, reuse the model for the response. Place the request function, query options, and hook in this file after the types:
+В `get-client.ts` переиспользуй модель для типа ответа. После типов в этом же файле размести функцию запроса, фабрику `queryOptions` и хук.
 
 ```ts
 import type { Client } from './schemas';
@@ -68,4 +68,4 @@ export type GetClientInput = {
 export type GetClientResponse = Client;
 ```
 
-Additional specification details: [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.1.html), [OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.4.html), [Swagger 2.0](https://spec.openapis.org/oas/v2.0.html).
+Подробнее в спецификациях [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.1.html), [OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.4.html) и [Swagger 2.0](https://spec.openapis.org/oas/v2.0.html).
